@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Style Clicker Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* Dark Gray Background */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #ffffff;
+        }
+
+        /* Styling for the clickable "Part" */
+        #game-part {
+            width: 100px;
+            height: 100px;
+            background-color: #ff0000; /* Roblox Green */
+            border: 5px solid #000000; /* Darker Green border */
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            user-select: none;
+        }
+
+        /* Click feedback */
+        #game-part:active {
+            transform: scale(0.95);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Floating Text Effect for points */
+        .point-floating {
+            position: absolute;
+            color: #facc15; /* Yellow */
+            font-weight: bold;
+            animation: floatUp 0.8s forwards;
+            pointer-events: none; /* Allows clicks to go through */
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.2); }
+        }
+
+        /* Responsive Container */
+        .game-container {
+            width: 90%;
+            max-width: 400px;
+            padding: 20px;
+            background: #374151; /* Medium Gray */
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1 class="text-3xl font-bold mb-6 text-yellow-300">
+            Part Clicker Simulator
+        </h1>
+        
+        <div id="stats" class="bg-gray-700 p-4 rounded-lg shadow-inner w-full mb-8 text-center">
+            <p class="text-xl">Points: <span id="points-display" class="font-mono text-green-400">0</span></p>
+            <p class="text-sm mt-1 text-gray-400">Click the green part to earn points!</p>
+        </div>
+
+        <div id="part-wrapper" class="relative mb-10 p-5">
+            <div id="game-part">
+                Click Me
+            </div>
+        </div>
+        
+        <div id="upgrades" class="w-full">
+            <h2 class="text-xl font-semibold mb-3 text-center text-blue-300">Upgrades (Future Feature)</h2>
+            <div class="flex flex-col space-y-2">
+                <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition duration-150 shadow-md opacity-50 cursor-not-allowed">
+                    Buy Multiplier (200 Pts)
+                </button>
+                <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition duration-150 shadow-md opacity-50 cursor-not-allowed">
+                    Unlock New Part (500 Pts)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Game Variables ---
+        let points = 0;
+        let clickPower = 1;
+        let partSize = 100;
+        const PART_GROWTH_RATE = 0.5; // How much the part grows per click
+
+        // --- DOM Elements ---
+        const partElement = document.getElementById('game-part');
+        const pointsDisplay = document.getElementById('points-display');
+        const partWrapper = document.getElementById('part-wrapper');
+        const maxPartSize = 300; // Cap the maximum size
+
+        // --- Game Logic ---
+
+        /**
+         * Updates the points display and the physical size of the part.
+         */
+        function updateUI() {
+            pointsDisplay.textContent = points.toFixed(0);
+            
+            // Limit part growth
+            const newSize = Math.min(partSize, maxPartSize);
+
+            partElement.style.width = `${newSize}px`;
+            partElement.style.height = `${newSize}px`;
+            partElement.style.fontSize = `${1.5 + (newSize - 100) / 100 * 0.5}rem`; // Scale font size
+        }
+
+        /**
+         * Handles the logic when the part is clicked.
+         * @param {MouseEvent} event - The click event object.
+         */
+        function handlePartClick(event) {
+            // 1. Add points
+            points += clickPower;
+
+            // 2. Increase part size (simulation of collecting resources/mass)
+            partSize += PART_GROWTH_RATE;
+            
+            // 3. Update the display
+            updateUI();
+
+            // 4. Create the floating point indicator (like a visual effect in Roblox)
+            createFloatingPoints(clickPower, event.clientX, event.clientY);
+        }
+
+        /**
+         * Creates a temporary floating text element showing points gained.
+         * @param {number} amount - The number of points gained.
+         * @param {number} x - The screen x position of the click.
+         * @param {number} y - The screen y position of the click.
+         */
+        function createFloatingPoints(amount, x, y) {
+            const floatElement = document.createElement('div');
+            floatElement.textContent = `+${amount}`;
+            floatElement.classList.add('point-floating');
+            
+            // Position the floating text near the click
+            floatElement.style.left = `${x}px`;
+            floatElement.style.top = `${y}px`;
+
+            partWrapper.appendChild(floatElement);
+
+            // Clean up the element after the animation finishes
+            floatElement.addEventListener('animationend', () => {
+                floatElement.remove();
+            });
+        }
+
+        // --- Initialization ---
+
+        // Attach the click event listener to the "Part"
+        partElement.addEventListener('click', handlePartClick);
+
+        // Initial UI setup
+        updateUI(); 
+
+    </script>
+</body>
+</html>
